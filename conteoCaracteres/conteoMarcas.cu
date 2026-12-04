@@ -1,4 +1,4 @@
-#include <math> 
+#include <math.h> 
 #include <stdlib.h> 
 #include <stdio.h>
 #include <sys/time.h>
@@ -6,6 +6,7 @@
 #include <curand_kernel.h> //para generar caracteres aleatorios en CUDA
 
 #define N 100
+#define hilos 100
 
 double cpuTime(){
 	struct timeval tp;
@@ -76,7 +77,8 @@ __global__ void initialStrGPU (char *A, int n, unsigned long semilla){
 int main (){
 	
 	//Variables para medir el tiempo sobre el CPU.
-	double tic, toc, tictocC, tictocG = 0;
+	double tic, toc, tictocStr, tictocC, tictocG = 0;
+	int hilos_columna = 128;
 
 	/*
 		Inicializar el str utilizando GPUs.
@@ -94,11 +96,39 @@ int main (){
 	cudaMalloc((void**) &d_str, nBytes);
 
 	// 3. Lanzamos kernel.
-	dim3();
-	dim3();
+	dim3 block(hilos_columna);
+	dim3 grid((N + hilos_columna - 1)/ hilos_columna);
+	tic = cpuTime();
+	initialStrGPU<<<grid, block>>>(d_str, N, time(NULL));
+	toc = cpuTime();
+	tictocStr = toc - tic;
+	
+	cudaMemcpy(h_str, d_str, nBytes, cudaMemcpyDeviceToHost);
+	h_str[N] = '\0';
+	
+	printf("=============================================\n");
+	printf("Cadena generada en GPU: %s\n", h_str);
+	printf("El tamaño de la cadena es de: %d\n", N);
+	printf("---------------------------------------------\n");
+
+
+	/*
+		Conteo de caracter especifico en GPU y CPU.
+	*/ 
+
+	// 1. Reservamos espacio en CPU e inicializamos.
+	char c = 'a';
+	size_t contador = 0;
+
+	//2. Reservamos espacio para la GPU.
+
+
 
 	
-	
+
+	cudaFree(d_str);
+	free(h_str);
+	return 0;
 	
 
 
